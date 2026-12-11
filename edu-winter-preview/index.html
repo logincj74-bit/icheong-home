@@ -24,6 +24,7 @@ header a{font-weight:700}header p{margin:0}main{padding-top:12px}
 <form id="scoreForm" hidden>
 <label>모의고사<select id="scoreExam" required></select></label>
 <label>과목<select id="scoreSubject" required></select></label>
+<label id="scoreElectiveField" hidden>선택과목명 (선택)<input id="scoreElective" type="text" placeholder="예: 생활과 윤리" maxlength="40" disabled></label>
 <div class="score-grid">
 <label>원점수<input name="raw_score" type="number" min="0" step="0.01" inputmode="decimal"></label>
 <label>표준점수<input name="standard_score" type="number" min="0" step="0.01" inputmode="decimal"></label>
