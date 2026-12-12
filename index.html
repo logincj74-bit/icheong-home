@@ -28,9 +28,10 @@ html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--page);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;line-height:1.65;word-break:keep-all;overflow-wrap:anywhere}
 a{color:inherit}
 .wrap{width:min(100% - 40px,960px);margin:0 auto}
-.hero{position:relative;min-height:min(92vh,760px);display:flex;align-items:flex-end;color:#fff;background:#2b2b25 url(hero-720.jpg) center/cover no-repeat}
-@media (min-width:721px){.hero{background-image:url(hero.jpg)}}
-.hero::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0000 20%,#000a 100%)}
+.hero{position:relative;isolation:isolate;overflow:hidden;min-height:min(92vh,760px);display:flex;align-items:flex-end;color:#fff;background:#283039}
+.hero::before,.hero::after{content:"";position:absolute;inset:0;z-index:-1}
+.hero::before{top:-12%;background:url(hero-winter.webp) center 57%/cover no-repeat}
+.hero::after{background:linear-gradient(180deg,transparent 16%,#10192345 42%,#101923b8 72%,#101923f2 100%)}
 .hero .wrap{position:relative;padding:0 0 max(56px,env(safe-area-inset-bottom))}
 .brand{display:flex;align-items:center;gap:12px;margin:0 0 18px}
 .brand img{width:52px;height:52px;border-radius:14px;box-shadow:0 4px 18px #0005}
