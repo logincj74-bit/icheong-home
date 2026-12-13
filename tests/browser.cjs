@@ -75,7 +75,7 @@ const assert=require('node:assert/strict');
     await brand.fill('가상 제목 <script>alert(1)</script>');await page.getByRole('button',{name:'초안 저장',exact:true}).click();await page.getByText('초안을 서버에 저장했습니다.',{exact:true}).waitFor();
     assert.equal(publication.config.brand,defaults.brand);
     await stale.getByLabel('홈페이지 대표 명칭',{exact:true}).fill('오래된 화면의 원고');await stale.getByRole('button',{name:'초안 저장',exact:true}).click();await stale.getByText(/다른 기기에서 저장한 변경사항/).waitFor();assert.equal(await stale.getByLabel('홈페이지 대표 명칭',{exact:true}).inputValue(),'오래된 화면의 원고');
-    await page.getByRole('button',{name:'미리보기',exact:true}).click();await page.frameLocator('#previewFrame').getByRole('heading',{name:/가상 제목 <script>/}).waitFor();assert.equal(await page.frameLocator('#previewFrame').locator('script').count(),2); // JSON-LD plus fixed module only.
+    await page.getByRole('button',{name:'미리보기',exact:true}).click();await page.frameLocator('#previewFrame').getByRole('heading',{name:/가상 제목 <script>/}).waitFor();assert.deepEqual(await page.frameLocator('#previewFrame').locator('script').evaluateAll(list=>list.map(s=>s.type==='module'?'module:'+s.getAttribute('src'):s.type||(s.textContent.includes('icheong-home-bg')?'bg-guard':'other'))),['application/ld+json','bg-guard','module:/home.js']); // JSON-LD, background guard and fixed module only.
     await page.getByRole('button',{name:'공개 반영',exact:true}).click();await page.getByText(/공개 반영했습니다/).waitFor();
     const visitor=await context.newPage();await visitor.goto(base+'/');await visitor.getByRole('heading',{name:/가상 제목 <script>/}).waitFor();
     assert.equal(await visitor.locator('.hero').evaluate(e=>getComputedStyle(e,'::before').content),'""');
