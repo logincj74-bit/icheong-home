@@ -1,4 +1,6 @@
 import {cleanWebp} from './webp.js';
+import {cleanJpeg} from './jpeg.js';
+async function clean(file: File, max: number) {const bytes=new Uint8Array(await file.arrayBuffer()); if(file.type==='image/jpeg')return {...cleanJpeg(bytes,max),mime:'image/jpeg',ext:'jpg'};if(file.type==='image/webp')return {...cleanWebp(bytes,max),mime:'image/webp',ext:'webp'};throw Error('지원하지 않는 사진 형식입니다.');}
 
 const origins = new Set(['https://icheong.com', 'https://www.icheong.com']);
 Deno.serve(async request => {
@@ -25,12 +27,12 @@ Deno.serve(async request => {
     const form = await request.formData();
     const desktopFile = form.get('desktop'), mobileFile = form.get('mobile');
     if (!(desktopFile instanceof File) || !(mobileFile instanceof File) || desktopFile.size + mobileFile.size > 10485760) throw new Error('사진 파일을 확인하세요.');
-    const desktop = cleanWebp(new Uint8Array(await desktopFile.arrayBuffer()), 2400);
-    const mobile = cleanWebp(new Uint8Array(await mobileFile.arrayBuffer()), 960);
+    const desktop = await clean(desktopFile,2400);
+    const mobile = await clean(mobileFile,960);
     const id = crypto.randomUUID();
-    const paths = [`${id}/desktop.webp`, `${id}/mobile.webp`];
+    const paths = [`${id}/desktop.${desktop.ext}`, `${id}/mobile.${mobile.ext}`];
     for (const [index, image] of [desktop, mobile].entries()) {
-      const response = await fetch(`${url}/storage/v1/object/home-images/${paths[index]}`, {method: 'POST', headers: {...serviceHeaders, 'Content-Type': 'image/webp', 'Cache-Control': '3600', 'x-upsert': 'false'}, body: image.bytes});
+      const response = await fetch(`${url}/storage/v1/object/home-images/${paths[index]}`, {method: 'POST', headers: {...serviceHeaders, 'Content-Type': image.mime, 'Cache-Control': '3600', 'x-upsert': 'false'}, body: image.bytes});
       if (!response.ok) throw new Error('사진 저장에 실패했습니다. 다시 선택하세요.');
       uploaded.push(paths[index]);
     }
