@@ -11,14 +11,17 @@ const assert=require('node:assert/strict');
   let draft={version:1,config:clone(defaults),updated_at:new Date().toISOString(),asset:null};
   const history=[{id:1,...publication,administrator:'초기 홈페이지',memo:'기존 겨울 홈페이지 보존',changed:['initial'],current:true}];
   const state=()=>({...draft,publication});
-  const stub=`export function createClient(){let role=new URLSearchParams(location.search).get('role')||'guest',callback;return {auth:{getUser:async()=>({data:{user:role==='guest'?null:{id:role}}}),getSession:async()=>({data:{session:{access_token:'test',user:role==='guest'?null:{id:role,email:role+'@example.invalid'}}}}),signInWithPassword:async()=>{role='owner';return{}},resetPasswordForEmail:async()=>({}),onAuthStateChange:f=>{callback=f;return{}},signOut:async()=>{role='guest';callback?.('SIGNED_OUT');return{}}},rpc:async(name,args)=>{const response=await fetch('/mock/rpc',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,args,role})});return response.json();}}}`;
+  const stub=`export function createClient(){let role=new URLSearchParams(location.search).get('role')||'guest',callback;return {auth:{getUser:async()=>({data:{user:role==='guest'?null:{id:role}}}),getSession:async()=>({data:{session:{access_token:'test',user:role==='guest'?null:{id:role,email:role+'@example.invalid'}}}}),signInWithPassword:async()=>{role='owner';return{}},resetPasswordForEmail:async()=>({}),refreshSession:async()=>({data:{session:{access_token:'test-'+Date.now()}}}),onAuthStateChange:f=>{callback=f;return{}},signOut:async()=>{role='guest';callback?.('SIGNED_OUT');return{}}},rpc:async(name,args)=>{const response=await fetch('/mock/rpc',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,args,role})});return response.json();}}}`;
+  const ssoLogouts=[];let tripRevokes=0;
   const server=http.createServer(async(req,res)=>{
     if(req.url==='/mock/rpc'){
       let raw='';for await(const chunk of req)raw+=chunk;
       const {name,args,role}=JSON.parse(raw);let data,error;
       if(name==='home_admin_context')data={is_admin:role==='owner',name:'가상 원장'};
       else if(name==='icheong_central_session')data={user_id:role,one_id_admin:role==='owner',home_admin:role==='owner',edu_admin:role==='owner',display_name:role==='owner'?'가상 원장':null};
+      else if(name==='icheong_sso_logout'){ssoLogouts.push(role);data={ok:true,ended:1};}
       else if(role!=='owner')error={code:'42501'};
+      else if(name==='icheong_sso_issue')data={code:'c'.repeat(64),redirect_uri:args.p_redirect_uri,expires_in:60};
       else if(name==='home_admin_read')data=state();
       else if(name==='home_admin_history')data=history.slice().reverse().map(p=>({...p,current:p.id===publication.version}));
       else if(args.p_version!==draft.version)error={code:'40001'};
@@ -39,6 +42,9 @@ const assert=require('node:assert/strict');
   try{
     const context=await browser.newContext();
     await context.route('https://cdn.jsdelivr.net/**',route=>route.fulfill({contentType:'text/javascript',body:stub}));
+    const cors={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'};
+    await context.route('https://uuyqhqeautyfveprfjxb.supabase.co/**',route=>{if(route.request().method()==='POST')tripRevokes++;return route.fulfill({status:route.request().method()==='OPTIONS'?204:200,headers:cors,contentType:'application/json',body:'{"ok":true}'});});
+    for(const target of ['https://logincj74-bit.github.io/**','https://trip.icheong.com/**'])await context.route(target,route=>route.fulfill({contentType:'text/html',body:'<p>target</p>'}));
     await context.route('https://atgduegsperebglquevq.supabase.co/**',route=>{
       const url=route.request().url();
       if(url.includes('/rpc/home_public_read'))return route.fulfill({contentType:'application/json',body:JSON.stringify(publication)});
@@ -80,8 +86,23 @@ const assert=require('node:assert/strict');
     await page.getByRole('button',{name:'변경 이력',exact:true}).click();await page.locator('.history-item').last().getByRole('button',{name:'이 설정으로 복원',exact:true}).click();await page.getByText(/이전 설정을 새 초안으로 복원/).waitFor();assert.equal(publication.config.brand,'가상 제목 <script>alert(1)</script>');assert.equal(draft.config.brand,defaults.brand);
     await page.getByRole('button',{name:'공개 반영',exact:true}).click();await page.getByText(/공개 반영했습니다/).waitFor();assert.deepEqual(publication.config,defaults);
     for(const width of [320,390,768,1280]){await page.setViewportSize({width,height:900});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await visitor.setViewportSize({width,height:900});assert.equal(await visitor.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);}
-    await page.locator('#logout').click();await page.getByText('로그아웃했습니다.',{exact:true}).waitFor();assert.equal(await page.locator('#workspace').isVisible(),false);
+    await page.locator('#logout').click();await page.getByText('이 기기의 이청닷컴·이청 Edu·이청 Trip 관리자 로그인이 끝났습니다.',{exact:true}).waitFor();assert.equal(await page.locator('#workspace').isVisible(),false);assert.deepEqual(ssoLogouts,['owner']);assert.ok(tripRevokes>=1,'Trip 운영자 세션 폐기');
+    // ICHEONG ONE ID 자동 로그인: 관리자 로그인 흔적이 있을 때만 Edu·Trip 버튼이 sso.html 로 간다
+    const home=await context.newPage();await home.goto(base+'/');await home.evaluate(()=>localStorage.removeItem('icheong-home-auth'));
+    await home.locator('[data-hero-service="edu"]').click();await home.waitForURL('https://logincj74-bit.github.io/icheong-edu/');
+    await home.goto(base+'/');await home.evaluate(()=>localStorage.setItem('icheong-home-auth','x'));
+    await home.locator('[data-service="trip"] a.btn').click();await home.waitForURL('https://logincj74-bit.github.io/travel-app/sso.html');
+    await home.goto(base+'/');await home.locator('[data-hero-service="edu"]').click();await home.waitForURL('https://logincj74-bit.github.io/icheong-edu/sso.html');
+    await home.goto(base+'/');await home.evaluate(()=>localStorage.removeItem('icheong-home-auth'));await home.close();
+    // /sso/ 발급: 허용 주소로만 #code 를 돌려보내고, 목록 밖 주소로는 이동하지 않는다
+    const sso=await context.newPage();const challenge='A'.repeat(43),state='state-0123456789abcdef';
+    await sso.goto(base+'/sso/?role=owner&client=edu&redirect_uri='+encodeURIComponent('https://logincj74-bit.github.io/icheong-edu/sso.html')+'&state='+state+'&code_challenge='+challenge);
+    await sso.waitForURL('https://logincj74-bit.github.io/icheong-edu/sso.html#code='+'c'.repeat(64)+'&state='+state);
+    await sso.goto(base+'/sso/?role=owner&client=edu&redirect_uri='+encodeURIComponent('https://evil.example/sso.html')+'&state='+state+'&code_challenge='+challenge);
+    await sso.locator('[data-sso-home]').waitFor();assert.ok(sso.url().startsWith(base),'열린 리디렉션 없음');
+    await sso.goto(base+'/sso/?role=member&client=trip&redirect_uri='+encodeURIComponent('https://trip.icheong.com/sso.html')+'&state='+state+'&code_challenge='+challenge);
+    await sso.waitForURL('https://trip.icheong.com/sso.html#error=issue&state='+state);await sso.close();
     await context.unroute('https://atgduegsperebglquevq.supabase.co/**');await context.route('https://atgduegsperebglquevq.supabase.co/**',route=>route.abort());await visitor.reload();await visitor.getByRole('heading',{name:/이청\(以聽\)/}).waitFor();
-    assert.deepEqual(errors,[]);console.log('PASS owner/member, ICHEONG ONE ID account settings, draft, concurrent conflict, safe preview, publish, card hide/order, restore, logout, responsive widths and static fallback');
+    assert.deepEqual(errors,[]);console.log('PASS owner/member, ICHEONG ONE ID account settings, draft, concurrent conflict, safe preview, publish, card hide/order, restore, integrated device logout, SSO link routing and issue page, responsive widths and static fallback');
   }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(error=>{console.error(error);process.exitCode=1;});
