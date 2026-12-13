@@ -175,12 +175,26 @@ el('accountSettings').onclick = async () => {
   const box = await window.IcheongOneId.mountAccount(host, {
     central: db, service: 'home', redirectTo: adminUrl,
     onLogout: async () => el('logout').click(),
+    onLogoutAll: async () => {
+      const steps = await window.IcheongSso.logoutAll(db);
+      await authenticate();
+      say(steps.central === 'failed' || steps.trip === 'failed' ? '로그아웃했지만 일부 서비스의 확인이 끝나지 않았습니다. 다시 시도해 주세요.' : '모든 기기의 관리자 로그인이 끝났습니다.');
+    },
   }).catch(() => null);
   if (!box) { host.hidden = true; el('accountSettings').setAttribute('aria-expanded', 'false'); say('계정 설정을 불러오지 못했습니다. 다시 로그인해 주세요.'); }
   else box.scrollIntoView({block: 'nearest'});
 };
+// 이 기기에서 로그아웃: 이청닷컴 세션과 이 세션에서 자동 로그인(SSO)으로 연결한 Edu·Trip 관리자 세션을 서버에서 함께 끝낸다.
 el('logout').onclick = () => action(async () => {
   if (!warn()) return;
+  if (window.IcheongSso) {
+    const steps = await window.IcheongSso.logoutDevice(db);
+    await authenticate();
+    say(steps.central === 'failed' || steps.trip === 'failed'
+      ? '이 기기에서 로그아웃했습니다. 일부 서비스의 로그아웃 확인이 끝나지 않았습니다. 다시 로그인한 뒤 계정 설정에서 다시 시도해 주세요.'
+      : '이 기기의 이청닷컴·이청 Edu·이청 Trip 관리자 로그인이 끝났습니다.');
+    return;
+  }
   const {error} = await db.auth.signOut({scope: 'local'});
   if (error) throw error;
   await authenticate(); say('로그아웃했습니다.');
