@@ -56,6 +56,8 @@ const assert=require('node:assert/strict');
     page.on('dialog',dialog=>dialog.accept());
     await page.getByRole('button',{name:'공개 반영',exact:true}).click();await page.getByText(/공개 반영했습니다/).waitFor();
     const visitor=await context.newPage();await visitor.goto(base+'/');await visitor.getByRole('heading',{name:/가상 제목 <script>/}).waitFor();
+    assert.equal(await visitor.locator('.hero').evaluate(e=>getComputedStyle(e,'::before').content),'""');
+    assert.equal(await visitor.locator('.hero').evaluate(e=>getComputedStyle(e,'::before').position),'absolute');
     await page.reload();await page.locator('#workspace').waitFor();assert.equal(await brand.inputValue(),'가상 제목 <script>alert(1)</script>');
     await page.getByRole('button',{name:'서비스 관리',exact:true}).click();await page.locator('input[name="edu-visible"]').uncheck();await page.getByRole('button',{name:'위로 이동',exact:true}).last().click();
     await page.getByRole('button',{name:'공개 반영',exact:true}).click();await page.getByText(/공개 반영했습니다/).waitFor();await visitor.reload();await visitor.locator('html[data-home-version="3"]').waitFor();assert.equal(await visitor.locator('[data-service="edu"]').isVisible(),false);
