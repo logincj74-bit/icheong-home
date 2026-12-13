@@ -5,8 +5,9 @@ on:
     branches: [main]
 jobs:
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
+      fail-fast: false
       matrix:
         engine: [chromium, webkit]
     steps:
@@ -22,7 +23,7 @@ jobs:
         env:
           BROWSER_ENGINE: ${{ matrix.engine }}
   postgres:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     services:
       postgres:
         image: postgres:17
