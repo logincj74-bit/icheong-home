@@ -10,6 +10,7 @@ test('Homepage schema, privilege checks, snapshots, conflict and image access', 
   try {
     await db.exec(fs.readFileSync('supabase/tests/home_stub.sql','utf8'));
     await db.exec(fs.readFileSync('supabase/migrations/20261213001512_home_content_management.sql','utf8'));
+    await db.exec(fs.readFileSync('supabase/migrations/20261213020000_home_safe_updates.sql','utf8'));
     await db.exec(fs.readFileSync('supabase/tests/home_test.sql','utf8'));
   } finally {await db.close();}
 });
