@@ -2,11 +2,31 @@ import {publicRpc, imageUrls} from './home-config.js';
 import {renderHome} from './home-render.js';
 
 // 배경 깜빡임 방지
-// 1) 이 기기에서 마지막으로 본 공개 배경을 브라우저 캐시(Cache API)에 사진째 보관하고, 다음 방문 때 바로 보여 준다.
+// 1) 이 기기에서 마지막으로 본 공개 배경을 브라우저 저장소(IndexedDB)에 사진째 보관하고, 다음 방문 때 바로 보여 준다.
+//    (Cache Storage 는 WebKit 에서 새로고침 뒤 비어 있는 경우가 있어 쓰지 않는다)
 //    (서명 주소는 매번 바뀌어 브라우저가 재사용하지 못하므로 사진 자체를 보관한다)
 // 2) 새 배경은 끝까지 내려받고 디코딩한 뒤에만 바꾼다. 같은 배경이면 바꾸지 않는다.
 // index.html 머리의 짧은 스크립트가 보관된 배경이 있을 때 기본 겨울 사진을 잠시 가린다(html.bg-pending, 최대 2.5초).
-const BG_KEY = 'icheong-home-bg', BG_CACHE = 'icheong-home-bg-v1';
+const BG_KEY = 'icheong-home-bg';
+// 사진은 { type, data: ArrayBuffer } 로 저장한다 (Blob 저장을 못 하는 오래된 WebKit 대비)
+function openStore() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open('icheong-home-bg', 1);
+    request.onupgradeneeded = () => request.result.createObjectStore('images');
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+async function storeTx(mode, work) {
+  const db = await openStore();
+  try {
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction('images', mode), result = work(tx.objectStore('images'));
+      tx.oncomplete = () => resolve(result.map ? result.map(r => r.result) : undefined);
+      tx.onerror = tx.onabort = () => reject(tx.error);
+    });
+  } finally { db.close(); }
+}
 const preview = window.parent && window.parent !== window && location.search.includes('admin-preview');
 let shownKey = null;
 const keyOf = asset => asset ? `${asset.desktop_path}|${asset.mobile_path}` : 'default';
@@ -25,11 +45,10 @@ function applyBackground(desktop, mobile, background) {
 async function showSaved() {
   try {
     const meta = JSON.parse(localStorage.getItem(BG_KEY) || 'null');
-    if (!meta || !window.caches) return;
-    const cache = await caches.open(BG_CACHE);
-    const [desktop, mobile] = await Promise.all(['desktop', 'mobile'].map(k => cache.match(`/__home-bg/${k}`)));
-    if (!desktop || !mobile) return;
-    const [d, m] = await Promise.all([desktop.blob(), mobile.blob()]);
+    if (!meta || !window.indexedDB) return;
+    const [desktop, mobile] = await storeTx('readonly', store => [store.get('desktop'), store.get('mobile')]);
+    if (!desktop?.data || !mobile?.data) return;
+    const [d, m] = [desktop, mobile].map(x => new Blob([x.data], {type: x.type}));
     if (shownKey) return;  // 그 사이 서버의 최신 배경이 먼저 그려졌다
     applyBackground(URL.createObjectURL(d), URL.createObjectURL(m), meta.background);
     shownKey = meta.key;
@@ -50,9 +69,9 @@ async function loadImages(images, key, background) {
   const urls = blobs.map(blob => URL.createObjectURL(blob));
   await Promise.all(urls.map(url => { const img = new Image(); img.src = url; return img.decode(); }));
   try {
-    if (window.caches) {
-      const cache = await caches.open(BG_CACHE);
-      await Promise.all(['desktop', 'mobile'].map((k, i) => cache.put(`/__home-bg/${k}`, new Response(blobs[i], {headers: {'Content-Type': blobs[i].type || 'image/jpeg'}}))));
+    if (window.indexedDB) {
+      const data = await Promise.all(blobs.map(async blob => ({type: blob.type || 'image/jpeg', data: await blob.arrayBuffer()})));
+      await storeTx('readwrite', store => { store.put(data[0], 'desktop'); store.put(data[1], 'mobile'); return []; });
       localStorage.setItem(BG_KEY, JSON.stringify({key, background}));
     }
   } catch {
