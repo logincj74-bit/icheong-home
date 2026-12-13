@@ -26,5 +26,5 @@ then
   exit 1
 fi
 wait "$first"
-rg home_version_conflict /tmp/home-b.log
+grep -F home_version_conflict /tmp/home-b.log
 psql -v ON_ERROR_STOP=1 -c "do \$\$ begin assert (select count(*) from public.home_publications)=1; end \$\$;"
