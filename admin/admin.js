@@ -7,7 +7,7 @@ const el = id => document.getElementById(id);
 const editor = el('editor');
 let state, config, asset, currentImages, draftImages, owner, dirty = false, busy = false, generation = 0;
 let history = [], historyOffset = 0, historicalPreview = null, previewGeneration = 0;
-const say = text => {el('status').textContent = text; const local=el('photoStatus'); if(local) local.textContent=text;};
+const say = text => {el('status').textContent = text; const local=el('photoStatus'); if(local) local.textContent=el('photo').files.length && !el('workspace').hidden && !document.querySelector('[data-section="background"]').hidden ? text : '';};
 const date = value => value ? new Date(value).toLocaleString('ko-KR', {timeZone: 'Asia/Seoul'}) : '없음';
 const clone = value => structuredClone(value);
 const warn = () => !dirty || confirm('저장하지 않은 변경사항이 있습니다. 계속하시겠습니까?');
