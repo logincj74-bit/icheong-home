@@ -1,7 +1,7 @@
 # icheong.com 대표 소개 페이지
 
 이청(以聽) 대표 주소 `icheong.com`(및 `www.icheong.com`)에 올릴 정적 페이지. 이청 Trip 앱(travel-app)과는 **별도 저장소·별도 사이트**로 운영한다.
-외부 글꼴·스크립트·분석 도구 없음. 라이트·다크 자동.
+외부 글꼴·분석 도구 없음. 공개 화면은 홈페이지 설정을 Supabase에서 조회하며 관리자 화면은 버전 고정 supabase-js를 사용한다. 라이트·다크 자동.
 
 ## 파일
 index.html, 404.html, CNAME(`icheong.com`), brand.svg, icon-192.png, icon-512.png, icon-maskable-512.png, apple-touch-icon.png(180), manifest.webmanifest, hero.jpg(1440), hero-720.jpg(모바일), og.jpg(공유 미리보기 1200×630, 사진 autumn-05)
@@ -27,3 +27,9 @@ index.html, 404.html, CNAME(`icheong.com`), brand.svg, icon-192.png, icon-512.pn
 
 ## 이청 Trip 주소 전환 후
 `data-trip-link`가 붙은 링크 4곳(github.io/travel-app/…)을 `https://trip.icheong.com/…`으로 바꾼다. 바꾸지 않아도 GitHub 자동 이동으로 열린다.
+
+## 총괄 관리자 v1
+
+`/admin/`에서 기존 Edu 원장 계정으로 로그인한다. 홈페이지 전용 UUID 권한을 별도 확인한다. 사진·문구·서비스 카드·연결·문의 이메일을 초안에 저장하고 공개 확정하면 방문자 화면이 갱신된다. 변경 이력의 이전 설정을 새 초안으로 가져와 복원할 수 있다.
+
+기술 계약과 배포 절차는 HOME_ADMIN_CONTRACT.md, 검증 및 운영 결과는 HANDOFF.md에 기록한다. `npm ci && npm test`로 권한·버전·이미지 형식 검사를 실행하며 GitHub Actions가 PostgreSQL 17 및 Chromium·WebKit 화면을 검증한다.
