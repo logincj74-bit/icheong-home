@@ -11,12 +11,13 @@ const assert=require('node:assert/strict');
   let draft={version:1,config:clone(defaults),updated_at:new Date().toISOString(),asset:null};
   const history=[{id:1,...publication,administrator:'초기 홈페이지',memo:'기존 겨울 홈페이지 보존',changed:['initial'],current:true}];
   const state=()=>({...draft,publication});
-  const stub=`export function createClient(){let role=new URLSearchParams(location.search).get('role')||'guest',callback;return {auth:{getUser:async()=>({data:{user:role==='guest'?null:{id:role}}}),getSession:async()=>({data:{session:{access_token:'test'}}}),signInWithPassword:async()=>{role='owner';return{}},resetPasswordForEmail:async()=>({}),onAuthStateChange:f=>{callback=f;return{}},signOut:async()=>{role='guest';callback?.('SIGNED_OUT');return{}}},rpc:async(name,args)=>{const response=await fetch('/mock/rpc',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,args,role})});return response.json();}}}`;
+  const stub=`export function createClient(){let role=new URLSearchParams(location.search).get('role')||'guest',callback;return {auth:{getUser:async()=>({data:{user:role==='guest'?null:{id:role}}}),getSession:async()=>({data:{session:{access_token:'test',user:role==='guest'?null:{id:role,email:role+'@example.invalid'}}}}),signInWithPassword:async()=>{role='owner';return{}},resetPasswordForEmail:async()=>({}),onAuthStateChange:f=>{callback=f;return{}},signOut:async()=>{role='guest';callback?.('SIGNED_OUT');return{}}},rpc:async(name,args)=>{const response=await fetch('/mock/rpc',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,args,role})});return response.json();}}}`;
   const server=http.createServer(async(req,res)=>{
     if(req.url==='/mock/rpc'){
       let raw='';for await(const chunk of req)raw+=chunk;
       const {name,args,role}=JSON.parse(raw);let data,error;
       if(name==='home_admin_context')data={is_admin:role==='owner',name:'가상 원장'};
+      else if(name==='icheong_central_session')data={user_id:role,one_id_admin:role==='owner',home_admin:role==='owner',edu_admin:role==='owner',display_name:role==='owner'?'가상 원장':null};
       else if(role!=='owner')error={code:'42501'};
       else if(name==='home_admin_read')data=state();
       else if(name==='home_admin_history')data=history.slice().reverse().map(p=>({...p,current:p.id===publication.version}));
@@ -44,9 +45,15 @@ const assert=require('node:assert/strict');
       if(url.includes('/functions/'))return route.fulfill({status:400,contentType:'application/json',body:JSON.stringify({error:'검증용 업로드 실패'})});
       return route.fulfill({status:404,body:'not found'});
     });
-    const member=await context.newPage();await member.goto(base+'/admin/?role=member');await member.getByText('홈페이지 관리 권한이 없습니다.',{exact:true}).waitFor();assert.equal(await member.locator('#workspace').isVisible(),false);
+    const member=await context.newPage();await member.goto(base+'/admin/?role=member');await member.getByText('홈페이지 관리 권한이 없습니다.',{exact:true}).waitFor();assert.equal(await member.locator('#workspace').isVisible(),false);assert.equal(await member.locator('#accountSettings').isVisible(),false);assert.equal(await member.locator('.one-id').count(),0);
     const page=await context.newPage();await page.goto(base+'/admin/?role=owner');await page.locator('#workspace').waitFor();
     const errors=[];page.on('pageerror',error=>errors.push(error.message));
+    // ICHEONG ONE ID 계정 설정: 로그아웃 옆 버튼, 통합 관리자 정보·비밀번호 변경 입력, 다시 누르면 닫힘
+    await page.getByRole('button',{name:'계정 설정',exact:true}).click();
+    const oneId=page.locator('#oneIdHost .one-id');await oneId.getByText('ICHEONG ONE ID').waitFor();
+    for(const part of ['가상 원장','owner@example.invalid','이청닷컴','이청 Edu','이청 Trip','현재 비밀번호','새 비밀번호 확인','비밀번호 변경','비밀번호 찾기','로그아웃'])assert.ok((await oneId.textContent()).includes(part),'ONE ID '+part);
+    assert.equal(await page.getAttribute('#accountSettings','aria-expanded'),'true');
+    await page.getByRole('button',{name:'계정 설정',exact:true}).click();assert.equal(await page.locator('#oneIdHost').isVisible(),false);
     await page.getByRole('button',{name:'배경 관리',exact:true}).click();
     await page.evaluate(()=>{const original=HTMLCanvasElement.prototype.toBlob;HTMLCanvasElement.prototype.toBlob=function(cb,type,q){return original.call(this,cb,type==='image/webp'?'image/png':type,q);};});
     const png=await page.evaluate(()=>{const canvas=document.createElement('canvas');canvas.width=16;canvas.height=16;return canvas.toDataURL('image/png').split(',')[1];});
@@ -73,8 +80,8 @@ const assert=require('node:assert/strict');
     await page.getByRole('button',{name:'변경 이력',exact:true}).click();await page.locator('.history-item').last().getByRole('button',{name:'이 설정으로 복원',exact:true}).click();await page.getByText(/이전 설정을 새 초안으로 복원/).waitFor();assert.equal(publication.config.brand,'가상 제목 <script>alert(1)</script>');assert.equal(draft.config.brand,defaults.brand);
     await page.getByRole('button',{name:'공개 반영',exact:true}).click();await page.getByText(/공개 반영했습니다/).waitFor();assert.deepEqual(publication.config,defaults);
     for(const width of [320,390,768,1280]){await page.setViewportSize({width,height:900});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await visitor.setViewportSize({width,height:900});assert.equal(await visitor.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);}
-    await page.getByRole('button',{name:'로그아웃',exact:true}).click();await page.getByText('로그아웃했습니다.',{exact:true}).waitFor();assert.equal(await page.locator('#workspace').isVisible(),false);
+    await page.locator('#logout').click();await page.getByText('로그아웃했습니다.',{exact:true}).waitFor();assert.equal(await page.locator('#workspace').isVisible(),false);
     await context.unroute('https://atgduegsperebglquevq.supabase.co/**');await context.route('https://atgduegsperebglquevq.supabase.co/**',route=>route.abort());await visitor.reload();await visitor.getByRole('heading',{name:/이청\(以聽\)/}).waitFor();
-    assert.deepEqual(errors,[]);console.log('PASS owner/member, draft, concurrent conflict, safe preview, publish, card hide/order, restore, logout, responsive widths and static fallback');
+    assert.deepEqual(errors,[]);console.log('PASS owner/member, ICHEONG ONE ID account settings, draft, concurrent conflict, safe preview, publish, card hide/order, restore, logout, responsive widths and static fallback');
   }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(error=>{console.error(error);process.exitCode=1;});
