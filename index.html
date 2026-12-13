@@ -53,7 +53,9 @@ a{color:inherit}
 .hero::before,.hero::after{content:"";position:absolute;inset:0;z-index:-1}
 .hero::before{top:-12%;background-image:var(--home-image,url(hero-winter.webp));background-position:var(--home-position,center 57%);background-size:var(--home-fit,cover);background-repeat:no-repeat}
 @media(max-width:720px){.hero::before{background-image:var(--home-mobile-image,var(--home-image,url(hero-winter.webp)))}}
-.hero::after{background:linear-gradient(180deg,transparent 16%,#10192345 42%,#101923b8 72%,#101923f2 100%)}
+.hero::after{background:linear-gradient(180deg,transparent 24%,#1019231f 42%,#10192366 72%,#101923a3 100%)}
+.hero .brand span,.hero h1,.hero .lead,.hero-about{text-shadow:0 2px 6px #000b,0 0 18px #0005}
+.hero .btn.ghost{background:#10192333;text-shadow:0 1px 3px #0009}
 .hero .wrap{position:relative;padding:0 0 max(56px,env(safe-area-inset-bottom))}
 .brand{display:flex;align-items:center;gap:12px;margin:0 0 18px}
 .brand img{width:52px;height:52px;border-radius:14px;box-shadow:0 4px 18px #0005}
