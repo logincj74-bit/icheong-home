@@ -205,9 +205,11 @@ async function optimize(file, maximum) {
     if (image.width * image.height > 80000000) throw new Error('사진 크기가 너무 큽니다. 해상도를 줄인 뒤 선택하세요.');
     const scale = Math.min(1, maximum / Math.max(image.width, image.height));
     const canvas = document.createElement('canvas'); canvas.width = Math.round(image.width * scale); canvas.height = Math.round(image.height * scale);
-    canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
-    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', .84));
-    if (!blob || blob.type !== 'image/webp') throw new Error('이 브라우저에서 사진 최적화를 지원하지 않습니다. 최신 브라우저에서 시도하세요.');
+    const ctx=canvas.getContext('2d'); ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+    let blob;
+    try {blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',.84));} catch {}
+    if (!blob || blob.type !== 'image/webp') blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.85));
+    if (!blob || !['image/webp','image/jpeg'].includes(blob.type)) throw new Error('사진 변환에 실패했습니다.');
     return blob;
   } finally {if (typeof image.close === 'function') image.close(); if (objectUrl) URL.revokeObjectURL(objectUrl);}
 }
@@ -218,7 +220,7 @@ el('photo').onchange = () => action(async revision => {
   const [desktop, mobile] = await Promise.all([optimize(file,2400), optimize(file,960)]);
   const {data: {session}} = await db.auth.getSession();
   if (!session || revision !== generation) return;
-  const form = new FormData(); form.append('desktop',desktop,'desktop.webp'); form.append('mobile',mobile,'mobile.webp');
+  const form = new FormData(); form.append('desktop',desktop,desktop.type==='image/jpeg'?'desktop.jpg':'desktop.webp'); form.append('mobile',mobile,mobile.type==='image/jpeg'?'mobile.jpg':'mobile.webp');
   const response = await fetch(`${apiUrl}/functions/v1/home-image`,{method:'POST',headers:{apikey:publicKey,Authorization:`Bearer ${session.access_token}`},body:form,signal:AbortSignal.timeout(60000)});
   const data = await response.json(); if (!response.ok) throw new Error(data.error || '사진 저장에 실패했습니다.');
   const images = await imageUrls(data.asset,session.access_token);
