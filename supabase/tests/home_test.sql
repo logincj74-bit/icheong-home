@@ -2,7 +2,7 @@ begin;
 insert into auth.users(id) values('11111111-1111-1111-1111-111111111111'),('22222222-2222-2222-2222-222222222222');
 insert into public.home_admins(user_id,display_name) values('11111111-1111-1111-1111-111111111111','가상 원장');
 set local role authenticated;
-set local request.jwt.claims='{"sub":"22222222-2222-2222-2222-222222222222"}';
+set local request.jwt.claims='{"sub":"22222222-2222-2222-2222-222222222222","session_id":"22222222-2222-2222-2222-222222222222"}';
 do $$begin
   assert not (public.home_admin_context()->>'is_admin')::boolean;
   begin perform public.home_admin_read(); raise exception 'FAIL unauthorized read'; exception when insufficient_privilege then null; end;
@@ -10,7 +10,7 @@ do $$begin
   begin perform 1 from public.home_drafts; raise exception 'FAIL direct read'; exception when insufficient_privilege then null; end;
   begin insert into public.home_admins(user_id) values(auth.uid()); raise exception 'FAIL self grant'; exception when insufficient_privilege then null; end;
 end $$;
-set local request.jwt.claims='{"sub":"11111111-1111-1111-1111-111111111111"}';
+set local request.jwt.claims='{"sub":"11111111-1111-1111-1111-111111111111","session_id":"11111111-1111-1111-1111-111111111111"}';
 do $$declare saved jsonb; config jsonb; initial bigint; version bigint; published bigint;
 begin
   saved:=public.home_admin_read(); config:=saved->'config'; initial:=(saved->'publication'->>'version')::bigint; version:=(saved->>'version')::bigint;
