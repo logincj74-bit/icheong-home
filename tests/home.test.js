@@ -28,3 +28,9 @@ test('Server image signature, dimensions and metadata removal',()=>{
   assert.throws(()=>cleanWebp(bytes,5));assert.throws(()=>cleanWebp(Buffer.from('<svg onload="alert(1)">'),2400));
   const tagged=new Uint8Array(42);tagged.set(bytes);tagged.set(Buffer.from('EXIF'),30);new DataView(tagged.buffer).setUint32(34,4,true);new DataView(tagged.buffer).setUint32(4,34,true);assert.equal(cleanWebp(tagged,20).bytes.length,30);
 });
+
+import {cleanJpeg} from '../supabase/functions/home-image/jpeg.js';
+test('JPEG fallback validates dimensions and removes metadata',()=>{
+const bytes=Uint8Array.from([255,216,255,225,0,6,1,2,3,4,255,192,0,11,8,0,10,0,12,1,1,17,0,255,218,0,8,1,1,0,0,63,0,7,255,0,8,255,217]);
+const result=cleanJpeg(bytes,20);assert.equal(result.width,12);assert.equal(result.height,10);assert.equal(result.bytes.length,bytes.length-8);assert.throws(()=>cleanJpeg(bytes,5));assert.throws(()=>cleanJpeg(bytes.slice(0,-2),20));assert.throws(()=>cleanJpeg(Uint8Array.from([1,2,3]),20));
+});

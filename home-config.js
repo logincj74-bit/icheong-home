@@ -42,7 +42,7 @@ export async function imageUrls(asset, token = publicKey) {
   if (!asset) return {desktop: '/hero-winter.webp', mobile: '/hero-winter.webp'};
   const urls = await Promise.all([asset.desktop_path, asset.mobile_path].map(async path => {
     const response = await fetch(`${apiUrl}/storage/v1/object/sign/${bucket}/${path}`, {
-      method: 'POST', headers: {apikey: publicKey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json'},
+      method: 'POST', headers: {apikey: publicKey, ...(token===publicKey?{}:{Authorization: `Bearer ${token}`}), 'Content-Type': 'application/json'},
       body: JSON.stringify({expiresIn: 3600}), signal: AbortSignal.timeout(10000)
     });
     if (!response.ok) throw new Error('배경 사진을 불러오지 못했습니다.');
