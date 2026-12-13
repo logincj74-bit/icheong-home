@@ -116,8 +116,10 @@ async function authenticate() {
   // Remove previously rendered private preview and image URLs on account changes.
   el('previewFrame').src = '/?admin-preview=1';
   el('draftImage').removeAttribute('src'); el('publicImage').removeAttribute('src');
+  el('oneIdHost').replaceChildren(); el('oneIdHost').hidden = true; el('accountSettings').setAttribute('aria-expanded', 'false');
   const {data: {user}} = await db.auth.getUser();
   if (revision !== generation) return;
+  if (!el('recoveryHost').hidden) return;  // 비밀번호 찾기 링크로 들어온 경우 새 비밀번호 설정을 먼저
   el('loginPanel').hidden = !!user;
   if (!user) return;
   try {
@@ -148,10 +150,34 @@ el('eye').onclick = () => {
   el('password').type = showing ? 'text' : 'password'; el('eye').setAttribute('aria-pressed', String(showing));
   el('eye').setAttribute('aria-label', showing ? '비밀번호 숨기기' : '비밀번호 표시');
 };
+// ICHEONG ONE ID: 비밀번호 찾기 메일은 이 관리자 화면으로 돌아와 새 비밀번호를 정한다(세 서비스 공용 중앙 계정).
+const adminUrl = location.origin + '/admin/';
 el('recover').onclick = async () => {
   if (!el('email').reportValidity()) return;
-  const {error} = await db.auth.resetPasswordForEmail(el('email').value.trim(), {redirectTo: 'https://logincj74-bit.github.io/icheong-edu/'});
-  say(error ? error.message : '비밀번호 재설정 메일을 요청했습니다. 메일 링크의 Edu 화면에서 변경한 뒤 이 관리자 화면으로 돌아오세요.');
+  const {error} = await db.auth.resetPasswordForEmail(el('email').value.trim(), {redirectTo: adminUrl});
+  say(error ? error.message : '등록된 관리자 계정이라면 비밀번호 재설정 메일을 보냈습니다. 메일의 링크에서 새 비밀번호를 정하면 이청닷컴·이청 Edu·이청 Trip 모두 적용됩니다.');
+};
+function showRecovery() {
+  if (!window.IcheongOneId || !el('recoveryHost').hidden) return;
+  el('loginPanel').hidden = true; el('workspace').hidden = true;
+  el('recoveryHost').hidden = false; el('recoveryHost').replaceChildren();
+  window.IcheongOneId.mountRecovery(el('recoveryHost'), {central: db, redirectTo: adminUrl});
+  const done = document.createElement('button');
+  done.type = 'button'; done.className = 'secondary'; done.textContent = '관리 화면으로 이동';
+  done.onclick = () => location.replace(adminUrl);
+  el('recoveryHost').append(done);
+}
+// ICHEONG ONE ID 계정 설정: 로그아웃 옆 버튼으로 열고 닫는다. 중앙 서버가 통합 관리자로 확인한 경우에만 내용을 그린다.
+el('accountSettings').onclick = async () => {
+  const host = el('oneIdHost'), open = host.hidden;
+  host.hidden = !open; el('accountSettings').setAttribute('aria-expanded', String(open));
+  if (!open || host.childElementCount || !window.IcheongOneId) return;
+  const box = await window.IcheongOneId.mountAccount(host, {
+    central: db, service: 'home', redirectTo: adminUrl,
+    onLogout: async () => el('logout').click(),
+  }).catch(() => null);
+  if (!box) { host.hidden = true; el('accountSettings').setAttribute('aria-expanded', 'false'); say('계정 설정을 불러오지 못했습니다. 다시 로그인해 주세요.'); }
+  else box.scrollIntoView({block: 'nearest'});
 };
 el('logout').onclick = () => action(async () => {
   if (!warn()) return;
@@ -282,5 +308,5 @@ for (const button of document.querySelectorAll('[data-panel]')) button.onclick=a
 };
 window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue='';}});
 document.querySelector('header a').onclick=event=>{if(!warn())event.preventDefault();};
-db.auth.onAuthStateChange(event=>{if(['SIGNED_OUT','USER_DELETED'].includes(event))setTimeout(authenticate,0);});
+db.auth.onAuthStateChange(event=>{if(event==='PASSWORD_RECOVERY')showRecovery();else if(['SIGNED_OUT','USER_DELETED'].includes(event))setTimeout(authenticate,0);});
 authenticate();
