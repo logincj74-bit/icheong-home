@@ -52,7 +52,9 @@ const assert=require('node:assert/strict');
     rpcDelay=3000;const before=downloads;
     await page.reload();
     log=await page.evaluate(()=>window.bgLog);assert.equal(log[0],'pending:true','기본 겨울 사진 가림');
-    await page.waitForFunction(()=>document.documentElement.style.getPropertyValue('--home-mobile-image').includes('blob:')&&!document.documentElement.classList.contains('bg-pending'),null,{timeout:1500});
+    await page.waitForFunction(()=>document.documentElement.style.getPropertyValue('--home-mobile-image').includes('blob:')&&!document.documentElement.classList.contains('bg-pending'),null,{timeout:1500})
+      .catch(async e=>{console.log('DIAG',JSON.stringify(await page.evaluate(async()=>({log:window.bgLog,pending:document.documentElement.className,style:document.documentElement.getAttribute('style'),meta:localStorage.getItem('icheong-home-bg'),
+        caches:!!window.caches,keys:window.caches?(await (await caches.open('icheong-home-bg-v1')).keys()).map(r=>r.url):null,secure:isSecureContext}))));throw e;});
     const saved=await bg();
     await page.waitForFunction(v=>document.documentElement.dataset.homeVersion==='1',null,{timeout:8000});
     assert.equal(await bg(),saved,'같은 배경이면 바꾸지 않음');assert.equal(downloads,before,'다시 받지 않음');
