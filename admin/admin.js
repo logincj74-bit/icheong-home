@@ -7,7 +7,7 @@ const el = id => document.getElementById(id);
 const editor = el('editor');
 let state, config, asset, currentImages, draftImages, owner, dirty = false, busy = false, generation = 0;
 let history = [], historyOffset = 0, historicalPreview = null, previewGeneration = 0;
-const say = text => {el('status').textContent = text;};
+const say = text => {el('status').textContent = text; const local=el('photoStatus'); if(local) local.textContent=el('photo').files.length && !el('workspace').hidden && !document.querySelector('[data-section="background"]').hidden ? text : '';};
 const date = value => value ? new Date(value).toLocaleString('ko-KR', {timeZone: 'Asia/Seoul'}) : '없음';
 const clone = value => structuredClone(value);
 const warn = () => !dirty || confirm('저장하지 않은 변경사항이 있습니다. 계속하시겠습니까?');
@@ -190,7 +190,17 @@ el('resetImage').onclick = () => {
 };
 
 async function optimize(file, maximum) {
-  const image = await createImageBitmap(file, {imageOrientation: 'from-image'});
+  let image;
+  let objectUrl;
+  try {
+    if (typeof createImageBitmap !== 'function') throw new Error('bitmap unavailable');
+    image = await createImageBitmap(file, {imageOrientation: 'from-image'});
+  } catch {
+    objectUrl = URL.createObjectURL(file);
+    image = new Image();
+    try { await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(new Error('사진을 읽지 못했습니다.'));image.src=objectUrl;}); }
+    catch(error) { URL.revokeObjectURL(objectUrl); throw error; }
+  }
   try {
     if (image.width * image.height > 80000000) throw new Error('사진 크기가 너무 큽니다. 해상도를 줄인 뒤 선택하세요.');
     const scale = Math.min(1, maximum / Math.max(image.width, image.height));
@@ -199,7 +209,7 @@ async function optimize(file, maximum) {
     const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', .84));
     if (!blob || blob.type !== 'image/webp') throw new Error('이 브라우저에서 사진 최적화를 지원하지 않습니다. 최신 브라우저에서 시도하세요.');
     return blob;
-  } finally {image.close();}
+  } finally {if (typeof image.close === 'function') image.close(); if (objectUrl) URL.revokeObjectURL(objectUrl);}
 }
 el('photo').onchange = () => action(async revision => {
   const file = el('photo').files[0]; if (!file) return;
