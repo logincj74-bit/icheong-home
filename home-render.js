@@ -1,0 +1,42 @@
+import {validateConfig} from './home-config.js';
+
+export function renderHome(doc, config, images) {
+  validateConfig(config);
+  const brand = doc.querySelector('h1');
+  // Keep the existing motto and brand artwork beside the editable name.
+  for (const node of [...brand.childNodes]) if (node.nodeType === 3) node.remove();
+  brand.prepend(doc.createTextNode(config.brand));
+  const about = doc.querySelector('#about .meaning > div:last-child');
+  about.querySelector('h2').textContent = config.introTitle;
+  for (const paragraph of about.querySelectorAll('p')) paragraph.remove();
+  const paragraph = doc.createElement('p');
+  paragraph.textContent = config.introBody;
+  paragraph.style.whiteSpace = 'pre-line';
+  about.append(paragraph);
+  const cards = doc.querySelector('.cards');
+  for (const service of config.services) {
+    const card = doc.querySelector(`[data-service="${service.id}"]`);
+    card.hidden = !service.visible;
+    card.style.display = service.visible ? '' : 'none';
+    card.querySelector('h3').textContent = service.name;
+    card.querySelector('p').textContent = service.description;
+    card.querySelector('p').style.whiteSpace = 'pre-line';
+    const button = card.querySelector('.btn');
+    button.textContent = service.buttonLabel;
+    button.href = service.url;
+    cards.append(card);
+    const hero = doc.querySelector(`[data-hero-service="${service.id}"]`);
+    hero.textContent = service.buttonLabel.replace(/\s*›$/, '');
+    hero.href = service.url;
+    hero.hidden = !service.visible;
+    hero.style.display = service.visible ? '' : 'none';
+  }
+  const email = doc.querySelector('#contact a');
+  email.textContent = config.email;
+  email.href = `mailto:${config.email}`;
+  const root = doc.documentElement.style;
+  root.setProperty('--home-image', `url("${images.desktop}")`);
+  root.setProperty('--home-mobile-image', `url("${images.mobile}")`);
+  root.setProperty('--home-position', `${config.background.x}% ${config.background.y}%`);
+  root.setProperty('--home-fit', config.background.fit);
+}

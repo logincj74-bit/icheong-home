@@ -1,0 +1,69 @@
+const {chromium,webkit}=require('playwright');
+const http=require('node:http');
+const fs=require('node:fs');
+const path=require('node:path');
+const assert=require('node:assert/strict');
+
+(async()=>{
+  const {defaults}=await import('../home-config.js');
+  const clone=value=>structuredClone(value);
+  let publication={version:1,config:clone(defaults),published_at:new Date().toISOString(),asset:null};
+  let draft={version:1,config:clone(defaults),updated_at:new Date().toISOString(),asset:null};
+  const history=[{id:1,...publication,administrator:'초기 홈페이지',memo:'기존 겨울 홈페이지 보존',changed:['initial'],current:true}];
+  const state=()=>({...draft,publication});
+  const stub=`export function createClient(){let role=new URLSearchParams(location.search).get('role')||'guest',callback;return {auth:{getUser:async()=>({data:{user:role==='guest'?null:{id:role}}}),getSession:async()=>({data:{session:{access_token:'test'}}}),signInWithPassword:async()=>{role='owner';return{}},resetPasswordForEmail:async()=>({}),onAuthStateChange:f=>{callback=f;return{}},signOut:async()=>{role='guest';callback?.('SIGNED_OUT');return{}}},rpc:async(name,args)=>{const response=await fetch('/mock/rpc',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,args,role})});return response.json();}}}`;
+  const server=http.createServer(async(req,res)=>{
+    if(req.url==='/mock/rpc'){
+      let raw='';for await(const chunk of req)raw+=chunk;
+      const {name,args,role}=JSON.parse(raw);let data,error;
+      if(name==='home_admin_context')data={is_admin:role==='owner',name:'가상 원장'};
+      else if(role!=='owner')error={code:'42501'};
+      else if(name==='home_admin_read')data=state();
+      else if(name==='home_admin_history')data=history.slice().reverse().map(p=>({...p,current:p.id===publication.version}));
+      else if(args.p_version!==draft.version)error={code:'40001'};
+      else if(name==='home_admin_save'){draft={...draft,config:clone(args.p_config),version:draft.version+1};data=state();}
+      else if(name==='home_admin_publish'){
+        publication={...publication,version:publication.version+1,config:clone(draft.config)};
+        history.push({...publication,id:publication.version,administrator:'가상 원장',memo:args.p_memo,changed:['brand','services']});draft.version++;data=state();
+      }else if(name==='home_admin_restore'){draft.config=clone(history.find(p=>p.id===args.p_id).config);draft.version++;data=state();}
+      res.setHeader('Content-Type','application/json');return res.end(JSON.stringify({data,error}));
+    }
+    const name=req.url.split('?')[0];const filename=path.join(process.cwd(),name.endsWith('/')?name+'index.html':name);
+    if(!filename.startsWith(process.cwd())||!fs.existsSync(filename)){res.statusCode=404;return res.end('not found');}
+    res.setHeader('Content-Type',name.endsWith('.js')?'text/javascript':name.endsWith('.css')?'text/css':'text/html');res.end(fs.readFileSync(filename));
+  });
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  const base=`http://127.0.0.1:${server.address().port}`;
+  const browser=await (process.env.BROWSER_ENGINE==='webkit'?webkit:chromium).launch({headless:true,executablePath:process.env.CHROME_PATH||undefined});
+  try{
+    const context=await browser.newContext();
+    await context.route('https://cdn.jsdelivr.net/**',route=>route.fulfill({contentType:'text/javascript',body:stub}));
+    await context.route('https://atgduegsperebglquevq.supabase.co/**',route=>{
+      const url=route.request().url();
+      if(url.includes('/rpc/home_public_read'))return route.fulfill({contentType:'application/json',body:JSON.stringify(publication)});
+      if(url.includes('/functions/'))return route.fulfill({status:400,contentType:'application/json',body:JSON.stringify({error:'검증용 업로드 실패'})});
+      return route.fulfill({status:404,body:'not found'});
+    });
+    const member=await context.newPage();await member.goto(base+'/admin/?role=member');await member.getByText('홈페이지 관리 권한이 없습니다.',{exact:true}).waitFor();assert.equal(await member.locator('#workspace').isVisible(),false);
+    const page=await context.newPage();await page.goto(base+'/admin/?role=owner');await page.locator('#workspace').waitFor();
+    const errors=[];page.on('pageerror',error=>errors.push(error.message));
+    const brand=page.getByLabel('홈페이지 대표 명칭',{exact:true});
+    const stale=await context.newPage();await stale.goto(base+'/admin/?role=owner');await stale.locator('#workspace').waitFor();
+    await brand.fill('가상 제목 <script>alert(1)</script>');await page.getByRole('button',{name:'초안 저장',exact:true}).click();await page.getByText('초안을 서버에 저장했습니다.',{exact:true}).waitFor();
+    assert.equal(publication.config.brand,defaults.brand);
+    await stale.getByLabel('홈페이지 대표 명칭',{exact:true}).fill('오래된 화면의 원고');await stale.getByRole('button',{name:'초안 저장',exact:true}).click();await stale.getByText(/다른 기기에서 저장한 변경사항/).waitFor();assert.equal(await stale.getByLabel('홈페이지 대표 명칭',{exact:true}).inputValue(),'오래된 화면의 원고');
+    await page.getByRole('button',{name:'미리보기',exact:true}).click();await page.frameLocator('#previewFrame').getByRole('heading',{name:/가상 제목 <script>/}).waitFor();assert.equal(await page.frameLocator('#previewFrame').locator('script').count(),2); // JSON-LD plus fixed module only.
+    page.on('dialog',dialog=>dialog.accept());
+    await page.getByRole('button',{name:'공개 반영',exact:true}).click();await page.getByText(/공개 반영했습니다/).waitFor();
+    const visitor=await context.newPage();await visitor.goto(base+'/');await visitor.getByRole('heading',{name:/가상 제목 <script>/}).waitFor();
+    await page.reload();await page.locator('#workspace').waitFor();assert.equal(await brand.inputValue(),'가상 제목 <script>alert(1)</script>');
+    await page.getByRole('button',{name:'서비스 관리',exact:true}).click();await page.locator('input[name="edu-visible"]').uncheck();await page.getByRole('button',{name:'위로 이동',exact:true}).last().click();
+    await page.getByRole('button',{name:'공개 반영',exact:true}).click();await page.getByText(/공개 반영했습니다/).waitFor();await visitor.reload();await visitor.locator('html[data-home-version="3"]').waitFor();assert.equal(await visitor.locator('[data-service="edu"]').isVisible(),false);
+    await page.getByRole('button',{name:'변경 이력',exact:true}).click();await page.locator('.history-item').last().getByRole('button',{name:'이 설정으로 복원',exact:true}).click();await page.getByText(/이전 설정을 새 초안으로 복원/).waitFor();assert.equal(publication.config.brand,'가상 제목 <script>alert(1)</script>');assert.equal(draft.config.brand,defaults.brand);
+    await page.getByRole('button',{name:'공개 반영',exact:true}).click();await page.getByText(/공개 반영했습니다/).waitFor();assert.deepEqual(publication.config,defaults);
+    for(const width of [320,390,768,1280]){await page.setViewportSize({width,height:900});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await visitor.setViewportSize({width,height:900});assert.equal(await visitor.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);}
+    await page.getByRole('button',{name:'로그아웃',exact:true}).click();await page.getByText('로그아웃했습니다.',{exact:true}).waitFor();assert.equal(await page.locator('#workspace').isVisible(),false);
+    await context.unroute('https://atgduegsperebglquevq.supabase.co/**');await context.route('https://atgduegsperebglquevq.supabase.co/**',route=>route.abort());await visitor.reload();await visitor.getByRole('heading',{name:/이청\(以聽\)/}).waitFor();
+    assert.deepEqual(errors,[]);console.log('PASS owner/member, draft, concurrent conflict, safe preview, publish, card hide/order, restore, logout, responsive widths and static fallback');
+  }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
+})().catch(error=>{console.error(error);process.exitCode=1;});

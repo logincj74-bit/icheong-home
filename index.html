@@ -50,8 +50,10 @@ body{margin:0;background:var(--page);color:var(--text);font-family:-apple-system
 a{color:inherit}
 .wrap{width:min(100% - 40px,960px);margin:0 auto}
 .hero{position:relative;isolation:isolate;overflow:hidden;min-height:min(92vh,760px);display:flex;align-items:flex-end;color:#fff;background:#283039}
-.hero::before,.hero::after{content:"";position:absolute;inset:0;z-index:-1}
-.hero::before{top:-12%;background:url(hero-winter.webp) center 57%/cover no-repeat}
+.hero::before,@media(max-width:720px){.hero::before{background-image:var(--home-mobile-image,var(--home-image,url(hero-winter.webp)))}}
+.hero::after{content:"";position:absolute;inset:0;z-index:-1}
+.hero::before{top:-12%;background-image:var(--home-image,url(hero-winter.webp));background-position:var(--home-position,center 57%);background-size:var(--home-fit,cover);background-repeat:no-repeat}
+@media(max-width:720px){.hero::before{background-image:var(--home-mobile-image,var(--home-image,url(hero-winter.webp)))}}
 .hero::after{background:linear-gradient(180deg,transparent 16%,#10192345 42%,#101923b8 72%,#101923f2 100%)}
 .hero .wrap{position:relative;padding:0 0 max(56px,env(safe-area-inset-bottom))}
 .brand{display:flex;align-items:center;gap:12px;margin:0 0 18px}
@@ -102,8 +104,8 @@ footer a{color:var(--muted)}
     <h1>이청(以聽)<small>以聽得心 · 들음으로써 마음을 얻다</small></h1>
     <p class="lead">먼저 듣고, 마음을 얻습니다. 가족과 친구가 함께 떠나는 여행을 기록하고, 함께 배우는 자리를 준비합니다.</p>
     <div class="actions">
-      <a class="btn primary" href="https://logincj74-bit.github.io/travel-app/" data-trip-link>이청 Trip 열기</a>
-      <a class="btn ghost" href="https://logincj74-bit.github.io/icheong-edu/">이청 Edu 열기</a>
+      <a class="btn primary" href="https://logincj74-bit.github.io/travel-app/" data-trip-link data-hero-service="trip">이청 Trip 열기</a>
+      <a class="btn ghost" href="https://logincj74-bit.github.io/icheong-edu/" data-hero-service="edu">이청 Edu 열기</a>
     </div>
     <a class="hero-about" href="#about">이청이란</a>
   </div>
@@ -131,7 +133,7 @@ footer a{color:var(--muted)}
     <div class="wrap">
       <h2>이청이 하는 일</h2>
       <div class="cards">
-        <article class="card">
+        <article class="card" data-service="trip">
           <span class="tag">여행</span>
           <h3>이청 Trip</h3>
           <p>함께 떠나고, 오래 남기는 여행 기록.</p>
@@ -142,7 +144,7 @@ footer a{color:var(--muted)}
           </ul>
           <a class="btn" href="https://logincj74-bit.github.io/travel-app/" data-trip-link>이청 Trip 열기 ›</a>
         </article>
-        <article class="card">
+        <article class="card" data-service="edu">
           <span class="tag">교육</span>
           <h3>이청 Edu</h3>
           <p>대학 입시정보와 모의고사 기록을 한곳에서 관리하는 서비스입니다.</p>
@@ -174,5 +176,7 @@ footer a{color:var(--muted)}
     <span><a href="https://logincj74-bit.github.io/travel-app/privacy.html" data-trip-link>개인정보 처리방침</a> · <a href="https://logincj74-bit.github.io/travel-app/terms.html" data-trip-link>이용약관</a></span>
   </div>
 </footer>
+<p style="text-align:center;font-size:14px"><a href="/admin/" aria-label="관리자 로그인">&#128274; 관리자</a></p>
+<script type="module" src="/home.js"></script>
 </body>
 </html>
