@@ -22,11 +22,13 @@ export function renderHome(doc, config, images) {
     card.querySelector('p').textContent = service.description;
     card.querySelector('p').style.whiteSpace = 'pre-line';
     const button = card.querySelector('.btn');
-    button.textContent = service.buttonLabel;
+    // Normalize the legacy published Edu label without modifying the saved homepage configuration.
+    const label = service.id === 'edu' && /^이청 Edu 체험판 열기(?:\s*›)?$/.test(service.buttonLabel) ? '이청 Edu 열기 ›' : service.buttonLabel;
+    button.textContent = label;
     button.href = service.url;
     cards.append(card);
     const hero = doc.querySelector(`[data-hero-service="${service.id}"]`);
-    hero.textContent = service.buttonLabel.replace(/\s*›$/, '');
+    hero.textContent = label.replace(/\s*›$/, '');
     hero.href = service.url;
     hero.hidden = !service.visible;
     hero.style.display = service.visible ? '' : 'none';
