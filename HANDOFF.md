@@ -1,3 +1,11 @@
+# 2026-12-15 이청닷컴 세 갈래 메뉴 (Claude)
+
+- 기준 main `172c02b`. 브랜치 `claude/home-three-services`.
+- 원장 구상: 이청 Edu(교육) → 이청 Trip(일상·여행) → 이청 Radio(문화·콘텐츠). Radio 주소 https://cheongla-radio.logincj.chatgpt.site/ (ChatGPT 사이트, GitHub 저장소 없음).
+- 화면: 첫 화면 버튼·서비스 카드에 Radio 추가, Edu를 맨 앞(주 버튼)으로. 카드와 버튼은 저장된 순서를 따르고, Radio가 없는 이전 이력은 Radio를 숨긴다. 관리자 서비스 편집에 '이청 Radio' 추가.
+- DB: `20261215060000_home_radio_service.sql` — validate_config가 (edu,trip) 또는 (edu,radio,trip)을 허용. 현재 공개본을 Edu·Trip·Radio 순서로 바꾼 새 공개 이력 1건(메모 '메뉴 정리: 이청 Edu · 이청 Trip · 이청 Radio')을 추가하고 초안에도 Radio를 넣는다. 다시 실행해도 추가 공개 없음. 이전 상태는 변경 이력에서 복원 가능.
+- 검사: 단위 4/4(PGlite 마이그레이션·재실행 포함), Chromium browser/background 통과. CI에 마이그레이션·`home_radio_test.sql` 추가.
+
 # 이청닷컴 총괄 관리 v1 인계
 
 기준일 2026-12-13 한국시간. 시작 main `0ea4ac2cbf1fda57e1ca521269568c8e363c5f80`. 원장 승인 설계에 따라 구현한다.

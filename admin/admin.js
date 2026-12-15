@@ -39,7 +39,7 @@ function serviceEditor() {
   config.services.forEach((service, index) => {
     const fieldset = document.createElement('fieldset');
     fieldset.dataset.id = service.id;
-    const legend = document.createElement('legend'); legend.textContent = service.id === 'trip' ? '이청 Trip' : '이청 Edu'; fieldset.append(legend);
+    const legend = document.createElement('legend'); legend.textContent = {edu: '이청 Edu', trip: '이청 Trip', radio: '이청 Radio'}[service.id] || service.id; fieldset.append(legend);
     for (const [key, label, maximum] of [['name','서비스 이름',60],['description','서비스 소개 문구',500],['buttonLabel','연결 버튼 이름',40],['url','연결 주소',2000]]) {
       const wrapper = document.createElement('label'); wrapper.textContent = label;
       const input = document.createElement(key === 'description' ? 'textarea' : 'input');
