@@ -17,6 +17,12 @@ test('Homepage schema, privilege checks, snapshots, conflict and image access', 
     const before=(await db.query('select count(*)::int n from public.home_publications')).rows[0].n;
     await db.exec(fs.readFileSync('supabase/migrations/20261215060000_home_radio_service.sql','utf8'));
     assert.equal((await db.query('select count(*)::int n from public.home_publications')).rows[0].n,before);
+    await db.exec(fs.readFileSync('supabase/migrations/20261215150000_home_radio_cloudflare_url.sql','utf8'));
+    await db.exec(fs.readFileSync('supabase/tests/home_radio_url_test.sql','utf8'));
+    const afterUrl=(await db.query('select count(*)::int n from public.home_publications')).rows[0].n;
+    assert.equal(afterUrl,before+1);
+    await db.exec(fs.readFileSync('supabase/migrations/20261215150000_home_radio_cloudflare_url.sql','utf8'));
+    assert.equal((await db.query('select count(*)::int n from public.home_publications')).rows[0].n,afterUrl);
   } finally {await db.close();}
 });
 test('Frontend input rules reject unsafe links and retain 0 position',()=>{
