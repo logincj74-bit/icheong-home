@@ -12,6 +12,11 @@ test('Homepage schema, privilege checks, snapshots, conflict and image access', 
     await db.exec(fs.readFileSync('supabase/migrations/20261213001512_home_content_management.sql','utf8'));
     await db.exec(fs.readFileSync('supabase/migrations/20261213020000_home_safe_updates.sql','utf8'));
     await db.exec(fs.readFileSync('supabase/tests/home_test.sql','utf8'));
+    await db.exec(fs.readFileSync('supabase/migrations/20261215060000_home_radio_service.sql','utf8'));
+    await db.exec(fs.readFileSync('supabase/tests/home_radio_test.sql','utf8'));
+    const before=(await db.query('select count(*)::int n from public.home_publications')).rows[0].n;
+    await db.exec(fs.readFileSync('supabase/migrations/20261215060000_home_radio_service.sql','utf8'));
+    assert.equal((await db.query('select count(*)::int n from public.home_publications')).rows[0].n,before);
   } finally {await db.close();}
 });
 test('Frontend input rules reject unsafe links and retain 0 position',()=>{
@@ -19,6 +24,9 @@ test('Frontend input rules reject unsafe links and retain 0 position',()=>{
   for(const url of ['javascript:alert(1)','http://example.com/','https://u:p@example.com/','data:text/html,hello']) {
     const config=structuredClone(defaults);config.services[0].url=url;assert.throws(()=>validateConfig(config));
   }
+  assert.deepEqual(defaults.services.map(s=>s.id),['edu','trip','radio']);
+  const legacy=structuredClone(defaults);legacy.services=legacy.services.filter(s=>s.id!=='radio');assert.equal(validateConfig(legacy).services.length,2);
+  const unknown=structuredClone(defaults);unknown.services[2].id='other';assert.throws(()=>validateConfig(unknown));
   const config=structuredClone(defaults);config.background.x=0;assert.equal(validateConfig(config).background.x,0);
 });
 test('Server image signature, dimensions and metadata removal',()=>{

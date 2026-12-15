@@ -49,3 +49,5 @@ jobs:
       - run: psql -v ON_ERROR_STOP=1 -f supabase/tests/home_test.sql
       - run: psql -v ON_ERROR_STOP=1 -f supabase/tests/home_one_id_test.sql
       - run: bash supabase/tests/concurrent_home.sh
+      - run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261215060000_home_radio_service.sql
+      - run: psql -v ON_ERROR_STOP=1 -f supabase/tests/home_radio_test.sql

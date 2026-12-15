@@ -32,7 +32,14 @@ export function renderHome(doc, config, images) {
     hero.href = service.url;
     hero.hidden = !service.visible;
     hero.style.display = service.visible ? '' : 'none';
+    hero.parentElement.append(hero);
   }
+  // Older two-service history has no Radio entry: hide its card and hero button instead of failing.
+  for (const card of doc.querySelectorAll('[data-service]')) if (!config.services.some(s => s.id === card.dataset.service)) {card.hidden = true; card.style.display = 'none';}
+  for (const hero of doc.querySelectorAll('[data-hero-service]')) if (!config.services.some(s => s.id === hero.dataset.heroService)) {hero.hidden = true; hero.style.display = 'none';}
+  // The first visible service is the main hero button.
+  let first = true;
+  for (const hero of doc.querySelectorAll('[data-hero-service]')) {if (hero.hidden) continue; hero.classList.toggle('primary', first); hero.classList.toggle('ghost', !first); first = false;}
   const email = doc.querySelector('#contact a');
   email.textContent = config.email;
   email.href = `mailto:${config.email}`;

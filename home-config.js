@@ -4,12 +4,13 @@ export const bucket = 'home-images';
 export const defaults = {
   brand: '이청(以聽)',
   introTitle: '들음으로써 마음을 얻는다',
-  introBody: '이청닷컴(icheong.com)은 이청 Trip과 이청 Edu를 만나는 이청의 공식 홈페이지입니다.\n이청은 이청득심(以聽得心)에서 왔습니다. 귀 기울여 들을 때 비로소 사람의 마음을 얻는다는 뜻입니다.\n함께 떠날 사람의 바람을 먼저 듣고, 배우는 사람의 질문을 먼저 듣습니다. 그렇게 들은 이야기를 차곡차곡 기록해 오래 남깁니다.',
+  introBody: '이청닷컴(icheong.com)은 이청 Edu·이청 Trip·이청 Radio를 만나는 이청의 공식 홈페이지입니다.\n이청은 이청득심(以聽得心)에서 왔습니다. 귀 기울여 들을 때 비로소 사람의 마음을 얻는다는 뜻입니다.\n함께 떠날 사람의 바람을 먼저 듣고, 배우는 사람의 질문을 먼저 듣습니다. 그렇게 들은 이야기를 차곡차곡 기록해 오래 남깁니다.',
   email: 'logincj74@gmail.com',
   background: {assetId: null, x: 50, y: 57, fit: 'cover'},
   services: [
+    {id: 'edu', name: '이청 Edu', description: '대학 입시정보와 모의고사 기록을 한곳에서 관리하는 서비스입니다.', buttonLabel: '이청 Edu 열기 ›', url: 'https://logincj74-bit.github.io/icheong-edu/', visible: true},
     {id: 'trip', name: '이청 Trip', description: '함께 떠나고, 오래 남기는 여행 기록.', buttonLabel: '이청 Trip 열기 ›', url: 'https://logincj74-bit.github.io/travel-app/', visible: true},
-    {id: 'edu', name: '이청 Edu', description: '대학 입시정보와 모의고사 기록을 한곳에서 관리하는 서비스입니다.', buttonLabel: '이청 Edu 열기 ›', url: 'https://logincj74-bit.github.io/icheong-edu/', visible: true}
+    {id: 'radio', name: '이청 Radio', description: '문화와 콘텐츠를 전하는 이청의 라디오입니다.', buttonLabel: '이청 Radio 열기 ›', url: 'https://cheongla-radio.logincj.chatgpt.site/', visible: true}
   ]
 };
 
@@ -20,7 +21,7 @@ export function validateConfig(config) {
   if (!/^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(config.email)) throw new Error('문의 이메일 형식을 확인하세요.');
   const bg = config.background;
   if (!bg || !['cover', 'contain'].includes(bg.fit) || ![bg.x, bg.y].every(n => Number.isFinite(n) && n >= 0 && n <= 100) || (bg.assetId !== null && !/^[0-9a-f-]{36}$/.test(bg.assetId))) throw new Error('배경 위치와 사진을 확인하세요.');
-  if (!Array.isArray(config.services) || config.services.length !== 2 || [...new Set(config.services.map(s => s.id))].sort().join() !== 'edu,trip') throw new Error('서비스 구성을 확인하세요.');
+  if (!Array.isArray(config.services) || ![2, 3].includes(config.services.length) || !['edu,trip', 'edu,radio,trip'].includes([...new Set(config.services.map(s => s.id))].sort().join())) throw new Error('서비스 구성을 확인하세요.');
   for (const service of config.services) {
     if (!text(service.name, 1, 60) || !text(service.description, 0, 500) || !text(service.buttonLabel, 1, 40) || typeof service.visible !== 'boolean') throw new Error('서비스 이름·소개·버튼을 확인하세요.');
     const url = new URL(service.url);
