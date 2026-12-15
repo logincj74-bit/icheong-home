@@ -1,3 +1,10 @@
+## 2026-12-15 이청 Radio 새 주소 (Claude)
+
+- 이청 Radio를 ChatGPT Sites에서 원장 Cloudflare 계정으로 옮김: https://icheong-radio.icheong.workers.dev/
+- 화면 기본값(index.html 첫 화면 버튼·카드, home-config.js defaults)의 Radio 주소 교체.
+- DB: `20261215150000_home_radio_cloudflare_url.sql` — 현재 공개본의 Radio 주소가 옛 주소일 때만 새 공개 이력('이청 Radio 새 주소 (Cloudflare)')을 만들고, 초안도 옛 주소일 때만 바꾼다. 다시 실행해도 변화 없음. 되돌리기는 관리 화면 변경 이력에서 이전 공개본 복원.
+- 검사: 단위 4/4(PGlite에서 새 마이그레이션 적용·재실행 무변화), CI에 마이그레이션·`home_radio_url_test.sql` 추가.
+
 # 2026-12-15 이청닷컴 세 갈래 메뉴 (Claude)
 
 - 기준 main `172c02b`. 브랜치 `claude/home-three-services`.

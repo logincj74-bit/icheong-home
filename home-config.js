@@ -10,7 +10,7 @@ export const defaults = {
   services: [
     {id: 'edu', name: '이청 Edu', description: '대학 입시정보와 모의고사 기록을 한곳에서 관리하는 서비스입니다.', buttonLabel: '이청 Edu 열기 ›', url: 'https://logincj74-bit.github.io/icheong-edu/', visible: true},
     {id: 'trip', name: '이청 Trip', description: '함께 떠나고, 오래 남기는 여행 기록.', buttonLabel: '이청 Trip 열기 ›', url: 'https://logincj74-bit.github.io/travel-app/', visible: true},
-    {id: 'radio', name: '이청 Radio', description: '문화와 콘텐츠를 전하는 이청의 라디오입니다.', buttonLabel: '이청 Radio 열기 ›', url: 'https://cheongla-radio.logincj.chatgpt.site/', visible: true}
+    {id: 'radio', name: '이청 Radio', description: '문화와 콘텐츠를 전하는 이청의 라디오입니다.', buttonLabel: '이청 Radio 열기 ›', url: 'https://icheong-radio.icheong.workers.dev/', visible: true}
   ]
 };
 
