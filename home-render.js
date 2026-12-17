@@ -26,6 +26,8 @@ export function renderHome(doc, config, images) {
     const label = service.id === 'edu' && /^이청 Edu 체험판 열기(?:\s*›)?$/.test(service.buttonLabel) ? '이청 Edu 열기 ›' : service.buttonLabel;
     button.textContent = label;
     button.href = service.url;
+    const shelf = card.querySelector('[data-shelf-link]');
+    if (shelf) shelf.href = service.url.replace(/#.*$/, '').replace(/\/?$/, '/') + '#shelf';
     cards.append(card);
     const hero = doc.querySelector(`[data-hero-service="${service.id}"]`);
     hero.textContent = label.replace(/\s*›$/, '');
