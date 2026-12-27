@@ -34,10 +34,10 @@
   "inLanguage": "ko-KR"
 }
 </script>
-<link rel="icon" href="brand.svg" type="image/svg+xml">
-<link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
-<link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="brand.svg?v=2" type="image/svg+xml">
+<link rel="icon" href="icon-192.png?v=2" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2" sizes="180x180">
+<link rel="manifest" href="manifest.webmanifest?v=2">
 <meta name="apple-mobile-web-app-title" content="이청">
 <meta name="application-name" content="이청">
 <style>
@@ -79,6 +79,21 @@ h2{margin:0 0 18px;font-size:clamp(24px,6vw,32px);line-height:1.3;letter-spacing
 .hanja span{font-size:13px;color:var(--muted);white-space:nowrap}
 .meaning p{margin:0 0 10px;font-size:17px}
 .muted{color:var(--muted)}
+.mark-story{margin-top:56px}
+.mark-story h2{margin-bottom:4px}
+.mark-lead{margin:0 0 22px;color:#2D6B5D;font-weight:700}
+.mark-grid{display:grid;gap:22px}
+@media (min-width:720px){.mark-grid{grid-template-columns:minmax(0,400px) 1fr;gap:40px;align-items:center}}
+.mark{display:block;width:100%;max-width:440px;height:auto;padding:26px;border:1px solid var(--line);border-radius:20px;background:#F7F5F0}
+.mark-num circle{fill:#fff;stroke:#2D6B5D;stroke-width:3}
+.mark-num text{fill:#2D6B5D;font-size:20px;font-weight:800;text-anchor:middle}
+.mark-story h3{margin:0 0 10px;font-size:18px;color:#2D6B5D}
+.mark-story ol{margin:0 0 20px;padding:0;list-style:none}
+.mark-story li{position:relative;padding-left:38px;margin-bottom:12px}
+.mark-story li::before{content:attr(data-n);position:absolute;left:0;top:2px;width:26px;height:26px;border-radius:50%;background:#2D6B5D;color:#fff;font-size:14px;font-weight:700;line-height:26px;text-align:center}
+.mark-story li b,.mark-story li span{display:block}
+.mark-story li span{color:var(--muted);font-size:16px}
+.mark-core{margin:8px 0 0;padding:20px 22px;border-radius:16px;background:var(--soft);font-size:18px;font-weight:700}
 .cards{display:grid;gap:16px}
 @media (min-width:720px){.cards{grid-template-columns:1fr 1fr}}@media (min-width:980px){.cards{grid-template-columns:repeat(3,1fr)}}
 .card{display:flex;flex-direction:column;gap:12px;padding:24px;border:1px solid var(--line);border-radius:20px;background:var(--card)}
@@ -102,7 +117,7 @@ try{if(localStorage.getItem('icheong-home-bg')&&!/admin-preview/.test(location.s
 <body>
 <header class="hero">
   <div class="wrap">
-    <p class="brand"><img src="brand.svg" alt="" width="52" height="52"><span>ICHEONG</span></p>
+    <p class="brand"><img src="brand.svg?v=2" alt="" width="52" height="52"><span>ICHEONG</span></p>
     <h1>이청(以聽)<small>以聽得心 · 들음으로써 마음을 얻다</small></h1>
     <p class="lead">먼저 듣고, 마음을 얻습니다. 함께 배우는 자리를 준비하고, 일상과 여행을 기록하고, 문화와 이야기를 나눕니다.</p>
     <div class="actions">
@@ -129,6 +144,20 @@ try{if(localStorage.getItem('icheong-home-bg')&&!/admin-preview/.test(location.s
         <p>이청은 이청득심(以聽得心)에서 왔습니다. 귀 기울여 들을 때 비로소 사람의 마음을 얻는다는 뜻입니다.</p>
         <p class="muted">함께 떠날 사람의 바람을 먼저 듣고, 배우는 사람의 질문을 먼저 듣습니다. 그렇게 들은 이야기를 차곡차곡 기록해 오래 남깁니다.</p>
       </div>
+    </div>
+    <div class="wrap mark-story">
+      <h2>‘이청’ 글자에 담긴 뜻</h2>
+      <p class="mark-lead">먼저 듣고, 함께 넘어 더 넓은 세계로.</p>
+      <div class="mark-grid">
+        <svg class="mark" viewBox="146 78 628 384" role="img" aria-label="이청 로고. 획마다 붙은 번호는 옆의 설명과 이어집니다."><g fill="none" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"><g stroke="#2D6B5D"><circle cx="236" cy="222" r="66"/><path d="M366 110V432"/></g><g stroke="#142B3B"><path d="M537 108V201M440 201H735M735 110V318M537 205L467 274M537 205L607 274"/><circle cx="586" cy="376" r="58"/></g></g><g class="mark-num" aria-hidden="true"><circle cx="236" cy="222" r="18"/><text x="236" y="229">1</text><circle cx="366" cy="390" r="18"/><text x="366" y="397">2</text><circle cx="467" cy="274" r="18"/><text x="467" y="281">3</text><circle cx="672" cy="201" r="18"/><text x="672" y="208">4</text><circle cx="735" cy="290" r="18"/><text x="735" y="297">5</text><circle cx="586" cy="434" r="18"/><text x="586" y="441">6</text></g></svg>
+        <div>
+          <h3>이 · 귀 기울여 듣는 마음</h3>
+          <ol start="1"><li data-n="1"><b>ㅇ, 사람의 목소리</b><span>목에서 울려 나오는 소리입니다. 먼저 한 사람의 이야기를 듣습니다.</span></li><li data-n="2"><b>ㅣ, 곁에 선 사람</b><span>곧게 선 사람의 모습입니다. 듣는 사람이 그 곁을 지킵니다.</span></li></ol>
+          <h3>청 · 청라에서 이어 온 성장의 길</h3>
+          <ol start="3"><li data-n="3"><b>ㅊ, 하나로 모이는 길</b><span>사방팔방의 학생과 의지가 하나의 중심에 모입니다.</span></li><li data-n="4"><b>ㅓ의 가로획, 담장까지의 다리</b><span>두려움을 의지로 바꾸어 관문까지 이어줍니다.</span></li><li data-n="5"><b>ㅓ의 세로획, 넘어야 할 담장</b><span>피하지 않고 마주하여 스스로 넘어야 할 관문입니다.</span></li><li data-n="6"><b>ㅇ, 가능성을 품은 학생</b><span>흔들려도 중심을 회복하며 더 넓은 세계를 바라봅니다.</span></li></ol>
+        </div>
+      </div>
+      <p class="mark-core">한 사람의 목소리를 먼저 듣고, 담장을 넘어 더 넓은 세계로 함께 나아갑니다.</p>
     </div>
   </section>
 
