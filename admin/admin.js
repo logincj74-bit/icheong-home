@@ -253,11 +253,16 @@ async function optimize(file, maximum) {
     return blob;
   } finally {if (typeof image.close === 'function') image.close(); if (objectUrl) URL.revokeObjectURL(objectUrl);}
 }
+// 같은 사진을 다시 골라도 처리되도록 고르기 전에 비운다.
+el('photo').onclick = () => {el('photo').value = '';};
 el('photo').onchange = () => action(async revision => {
   const file = el('photo').files[0]; if (!file) return;
-  if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 10485760) throw new Error('JPEG·PNG·WebP 사진을 10MB 이내로 선택하세요.');
+  if (!['image/jpeg','image/png','image/webp'].includes(file.type)) throw new Error('이 형식은 쓸 수 없습니다. JPEG·PNG·WebP 사진을 선택하세요.');
+  // 원본은 아래에서 줄여 보내므로 큰 휴대폰 사진도 받는다. 서버의 10MB 제한은 줄인 사진에 적용된다.
+  if (file.size > 52428800) throw new Error(`사진이 ${Math.ceil(file.size/1048576)}MB입니다. 50MB 이내로 선택하세요.`);
   say('사진을 최적화하고 저장하는 중입니다.');
-  const [desktop, mobile] = await Promise.all([optimize(file,2400), optimize(file,960)]);
+  // 큰 사진을 두 번 동시에 펼치면 휴대폰 메모리가 모자랄 수 있어 차례로 줄인다.
+  const desktop = await optimize(file,2400), mobile = await optimize(file,960);
   const {data: {session}} = await db.auth.getSession();
   if (!session || revision !== generation) return;
   const form = new FormData(); form.append('desktop',desktop,desktop.type==='image/jpeg'?'desktop.jpg':'desktop.webp'); form.append('mobile',mobile,mobile.type==='image/jpeg'?'mobile.jpg':'mobile.webp');
