@@ -63,6 +63,16 @@ const assert=require('node:assert/strict');
     await page.getByRole('button',{name:'배경 관리',exact:true}).click();
     await page.evaluate(()=>{const original=HTMLCanvasElement.prototype.toBlob;HTMLCanvasElement.prototype.toBlob=function(cb,type,q){return original.call(this,cb,type==='image/webp'?'image/png':type,q);};});
     const png=await page.evaluate(()=>{const canvas=document.createElement('canvas');canvas.width=16;canvas.height=16;return canvas.toDataURL('image/png').split(',')[1];});
+    // 휴대폰 원본처럼 10MB가 넘는 사진도 줄여서 보내고, 줄인 결과는 서버 제한 안에 든다.
+    const large=Buffer.from(await page.evaluate(async()=>{const c=document.createElement('canvas');c.width=4032;c.height=3024;const x=c.getContext('2d'),d=x.createImageData(4032,3024);let n=7;for(let i=0;i<d.data.length;i++){n=(n*1103515245+12345)&0x7fffffff;d.data[i]=i%4===3?255:n>>16&255;}x.putImageData(d,0,0);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.95));return await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(',')[1]);f.readAsDataURL(b);});}),'base64');
+    assert(large.length>10485760&&large.length<=52428800,'큰 시험 사진 '+large.length);
+    let sent=null;await page.route('**/functions/v1/home-image',route=>{sent=route.request().postDataBuffer();return route.fulfill({status:400,contentType:'application/json',body:JSON.stringify({error:'큰 사진 도착'})});});
+    await page.locator('#photo').setInputFiles({name:'large.jpg',mimeType:'image/jpeg',buffer:large});
+    await page.locator('#photoStatus').filter({hasText:'큰 사진 도착'}).waitFor();
+    if(sent)assert(sent.length<10485760,'줄인 사진 '+sent.length);console.log('큰 사진',large.length,'→',sent&&sent.length);
+    await page.evaluate(()=>{const f=new File([new Uint8Array(52428801)],'huge.jpg',{type:'image/jpeg'}),t=new DataTransfer();t.items.add(f);const i=document.querySelector('#photo');i.files=t.files;i.dispatchEvent(new Event('change'));});
+    await page.locator('#photoStatus').filter({hasText:'50MB 이내'}).waitFor();
+    await page.unroute('**/functions/v1/home-image');
     let uploadBody='';await page.route('**/functions/v1/home-image',route=>{uploadBody=route.request().postData()||'';return route.fulfill({status:400,contentType:'application/json',body:JSON.stringify({error:'검증용 업로드 실패'})});});
     await page.locator('#photo').setInputFiles({name:'test.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
     await page.locator('#photoStatus').filter({hasText:'검증용 업로드 실패'}).waitFor();
